@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liga Guate - Bantrab 2025/26</title>
+    <style>
+        :root {
+            /* PALETA MODO OSCURO */
+            --bg-body: #121212;       /* Fondo casi negro */
+            --bg-card: #1e1e1e;       /* Gris oscuro para tarjetas */
+            --bg-header: #000000;     /* Encabezado negro puro */
+            --text-main: #ffffff;     /* Texto blanco */
+            --text-muted: #b0b3b8;    /* Texto gris suave */
+            --border-color: #333333;  /* Bordes sutiles */
+            
+            --accent-green: #00e676;  /* Verde neón para clasificación */
+            --accent-red: #ff5252;    /* Rojo suave para descenso */
+            --btn-calc: #2196f3;      /* Azul para botón calcular */
+            --btn-reset: #546e7a;     /* Gris azulado para reset */
+        }
+
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+            margin: 0; 
+            padding-bottom: 60px; 
+        }
+        
+        header { 
+            background-color: var(--bg-header); 
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem; 
+            text-align: center; 
+            position: sticky; 
+            top: 0; 
+            z-index: 100; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5); 
+        }
+        header h1 { margin: 0; font-size: 1.6rem; text-transform: uppercase; letter-spacing: 2px; color: white; }
+        header p { margin: 5px 0 0; font-size: 0.9rem; color: var(--text-muted); }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 25px;
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        @media (max-width: 900px) {
+            .main-layout { grid-template-columns: 1fr; }
+            .sticky-table { position: static !important; }
+        }
+
+        /* --- ESTILOS TARJETAS (CALENDARIO Y TABLA) --- */
+        .jornada-card, .table-card {
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            border: 1px solid var(--border-color);
+        }
+
+        /* --- CALENDARIO --- */
+        .jornada-card { margin-bottom: 20px; overflow: hidden; }
+
+        .jornada-header {
+            background-color: #252525;
+            padding: 15px 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            color: var(--text-main);
+            user-select: none;
+            border-bottom: 1px solid var(--border-color);
+            transition: background 0.2s;
+        }
+        .jornada-header:hover { background-color: #333; }
+
+        .jornada-content { display: none; padding: 10px 0; }
+        .jornada-content.active { display: block; }
+
+        .match-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .match-row:last-child { border-bottom: none; }
+
+        .team-container {
+            display: flex;
+            align-items: center;
+            width: 38%;
+            gap: 10px;
+        }
+        .home-container { justify-content: flex-end; text-align: right; }
+        .away-container { justify-content: flex-start; text-align: left; }
+        
+        .team-name { font-size: 0.9rem; color: #e0e0e0; }
+
+        /* IMÁGENES / ESCUDOS */
+        .mini-logo {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+            /* Filtro opcional: si tus PNGs NO son blancos y quieres forzarlos a blanco, descomenta esto: */
+            /* filter: brightness(0) invert(1); */
+        }
+        
+        .table-logo {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            margin-right: 10px;
+        }
+
+        /* --- INPUTS --- */
+        .inputs { display: flex; align-items: center; gap: 8px; }
+        input[type="number"] {
+            width: 35px;
+            padding: 6px;
+            text-align: center;
+            background-color: #121212;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        input[type="number"]:focus { outline: none; border-color: var(--btn-calc); }
+        
+        /* Input lleno */
+        input.filled { 
+            background-color: rgba(0, 230, 118, 0.1); 
+            border-color: var(--accent-green); 
+            color: var(--accent-green); 
+        }
+
+        /* --- TABLA FLOTANTE --- */
+        .sticky-table { position: sticky; top: 110px; height: fit-content; }
+        
+        .table-card { padding: 20px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        
+        th { 
+            background-color: #000; 
+            color: var(--text-muted); 
+            padding: 12px 8px; 
+            text-align: center; 
+            text-transform: uppercase; 
+            font-size: 0.75rem; 
+            letter-spacing: 1px;
+        }
+        
+        td { padding: 10px 8px; text-align: center; border-bottom: 1px solid var(--border-color); }
+        
+        .td-team { 
+            text-align: left; 
+            font-weight: bold; 
+            color: white; 
+            display: flex; 
+            align-items: center; 
+        }
+
+        /* --- ZONAS CLASIFICACIÓN (Bordes brillantes) --- */
+        .zona-clasificacion td:first-child { box-shadow: inset 4px 0 0 var(--accent-green); }
+        .zona-descenso td:first-child { box-shadow: inset 4px 0 0 var(--accent-red); }
+
+        /* Hover en filas */
+        tbody tr:hover { background-color: rgba(255,255,255,0.05); }
+
+        /* --- BOTONES --- */
+        .controls { margin-top: 25px; display: flex; gap: 15px; }
+        
+        button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+        .btn-calc { background: var(--btn-calc); box-shadow: 0 4px 10px rgba(33, 150, 243, 0.3); }
+        .btn-calc:hover { background: #1976d2; transform: translateY(-2px); }
+        
+        .btn-reset { background: var(--btn-reset); }
+        .btn-reset:hover { background: #455a64; }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Liga Guate - Bantrab 2025/26</h1>
+    <p>Simulador de fechas</p>
+</header>
+
+<div class="main-layout">
+    
+    <div class="calendar-section" id="calendar-container"></div>
+
+    <div class="sticky-table">
+        <div class="table-card">
+            <h3 style="margin-top:0; text-align:center; color: var(--text-main); font-size:1.2rem; margin-bottom: 20px;">Tabla Acumulada</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Equipo</th>
+                        <th>Pts</th>
+                        <th>PJ</th>
+                        <th>DG</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-body"></tbody>
+            </table>
+
+            <div class="controls">
+                <button class="btn-calc" onclick="calcularTodo()">Actualizar</button>
+                <button class="btn-reset" onclick="resetear()">Reiniciar</button>
+            </div>
+            <p style="text-align:center; font-size:0.75rem; color: var(--text-muted); margin-top:15px;">
+                Ingresa los marcadores en el calendario
+            </p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // DATOS ORIGINALES
+    const tablaBase = [
+        {equipo: "Municipal", pts: 49, j: 24, g: 14, e: 7, p: 3, gf: 41, gc: 14},
+        {equipo: "Mixco", pts: 47, j: 24, g: 15, e: 2, p: 7, gf: 33, gc: 20},
+        {equipo: "Antigua GFC", pts: 43, j: 24, g: 13, e: 4, p: 7, gf: 39, gc: 23},
+        {equipo: "Aurora", pts: 40, j: 24, g: 11, e: 7, p: 6, gf: 31, gc: 28},
+        {equipo: "Malacateco", pts: 34, j: 24, g: 11, e: 1, p: 12, gf: 26, gc: 31},
+        {equipo: "Xelajú MC", pts: 32, j: 24, g: 9, e: 5, p: 10, gf: 32, gc: 29},
+        {equipo: "Cobán Imperial", pts: 32, j: 25, g: 9, e: 5, p: 11, gf: 21, gc: 26},
+        {equipo: "Mictlán", pts: 28, j: 24, g: 7, e: 7, p: 10, gf: 21, gc: 23},
+        {equipo: "Guastatoya", pts: 26, j: 24, g: 7, e: 5, p: 12, gf: 23, gc: 37},
+        {equipo: "Marquense", pts: 26, j: 25, g: 7, e: 5, p: 13, gf: 17, gc: 35},
+        {equipo: "Achuapa", pts: 25, j: 24, g: 6, e: 7, p: 11, gf: 22, gc: 29},
+        {equipo: "Comunicaciones FC", pts: 23, j: 24, g: 6, e: 5, p: 13, gf: 15, gc: 26}
+    ];
+
+    // CALENDARIO
+    const calendario = [
+        {"j": 3, "loc": "Cobán Imperial", "vis": "Marquense"}, {"j": 3, "loc": "Achuapa", "vis": "Mixco"}, {"j": 3, "loc": "Guastatoya", "vis": "Aurora"}, {"j": 3, "loc": "Municipal", "vis": "Xelajú MC"}, {"j": 3, "loc": "Antigua GFC", "vis": "Comunicaciones FC"}, {"j": 3, "loc": "Malacateco", "vis": "Mictlán"},
+        {"j": 4, "loc": "Mixco", "vis": "Cobán Imperial"}, {"j": 4, "loc": "Municipal", "vis": "Guastatoya"}, {"j": 4, "loc": "Xelajú MC", "vis": "Comunicaciones FC"}, {"j": 4, "loc": "Marquense", "vis": "Antigua GFC"}, {"j": 4, "loc": "Aurora", "vis": "Malacateco"}, {"j": 4, "loc": "Mictlán", "vis": "Achuapa"},
+        {"j": 5, "loc": "Achuapa", "vis": "Aurora"}, {"j": 5, "loc": "Comunicaciones FC", "vis": "Marquense"}, {"j": 5, "loc": "Guastatoya", "vis": "Xelajú MC"}, {"j": 5, "loc": "Malacateco", "vis": "Municipal"}, {"j": 5, "loc": "Cobán Imperial", "vis": "Mictlán"}, {"j": 5, "loc": "Antigua GFC", "vis": "Mixco"},
+        {"j": 6, "loc": "Mixco", "vis": "Comunicaciones FC"}, {"j": 6, "loc": "Municipal", "vis": "Achuapa"}, {"j": 6, "loc": "Guastatoya", "vis": "Malacateco"}, {"j": 6, "loc": "Aurora", "vis": "Cobán Imperial"}, {"j": 6, "loc": "Mictlán", "vis": "Antigua GFC"}, {"j": 6, "loc": "Xelajú MC", "vis": "Marquense"},
+        {"j": 7, "loc": "Achuapa", "vis": "Guastatoya"}, {"j": 7, "loc": "Cobán Imperial", "vis": "Municipal"}, {"j": 7, "loc": "Malacateco", "vis": "Xelajú MC"}, {"j": 7, "loc": "Antigua GFC", "vis": "Aurora"}, {"j": 7, "loc": "Comunicaciones FC", "vis": "Mictlán"}, {"j": 7, "loc": "Marquense", "vis": "Mixco"},
+        {"j": 8, "loc": "Malacateco", "vis": "Achuapa"}, {"j": 8, "loc": "Municipal", "vis": "Antigua GFC"}, {"j": 8, "loc": "Guastatoya", "vis": "Cobán Imperial"}, {"j": 8, "loc": "Aurora", "vis": "Comunicaciones FC"}, {"j": 8, "loc": "Mictlán", "vis": "Marquense"}, {"j": 8, "loc": "Xelajú MC", "vis": "Mixco"},
+        {"j": 9, "loc": "Cobán Imperial", "vis": "Malacateco"}, {"j": 9, "loc": "Antigua GFC", "vis": "Guastatoya"}, {"j": 9, "loc": "Achuapa", "vis": "Xelajú MC"}, {"j": 9, "loc": "Comunicaciones FC", "vis": "Municipal"}, {"j": 9, "loc": "Marquense", "vis": "Aurora"}, {"j": 9, "loc": "Mixco", "vis": "Mictlán"},
+        {"j": 10, "loc": "Guastatoya", "vis": "Comunicaciones FC"}, {"j": 10, "loc": "Municipal", "vis": "Marquense"}, {"j": 10, "loc": "Malacateco", "vis": "Antigua GFC"}, {"j": 10, "loc": "Mixco", "vis": "Aurora"}, {"j": 10, "loc": "Achuapa", "vis": "Cobán Imperial"}, {"j": 10, "loc": "Xelajú MC", "vis": "Mictlán"},
+        {"j": 11, "loc": "Mictlán", "vis": "Aurora"}, {"j": 11, "loc": "Marquense", "vis": "Guastatoya"}, {"j": 11, "loc": "Antigua GFC", "vis": "Achuapa"}, {"j": 11, "loc": "Mixco", "vis": "Municipal"}, {"j": 11, "loc": "Malacateco", "vis": "Comunicaciones FC"}, {"j": 11, "loc": "Cobán Imperial", "vis": "Xelajú MC"},
+        {"j": 12, "loc": "Aurora", "vis": "Xelajú MC"}, {"j": 12, "loc": "Antigua GFC", "vis": "Cobán Imperial"}, {"j": 12, "loc": "Comunicaciones FC", "vis": "Achuapa"}, {"j": 12, "loc": "Marquense", "vis": "Malacateco"}, {"j": 12, "loc": "Mictlán", "vis": "Municipal"}, {"j": 12, "loc": "Mixco", "vis": "Guastatoya"},
+        {"j": 13, "loc": "Cobán Imperial", "vis": "Comunicaciones FC"}, {"j": 13, "loc": "Achuapa", "vis": "Marquense"}, {"j": 13, "loc": "Municipal", "vis": "Aurora"}, {"j": 13, "loc": "Guastatoya", "vis": "Mictlán"}, {"j": 13, "loc": "Malacateco", "vis": "Mixco"}, {"j": 13, "loc": "Xelajú MC", "vis": "Antigua GFC"},
+        {"j": 14, "loc": "Marquense", "vis": "Cobán Imperial"}, {"j": 14, "loc": "Mixco", "vis": "Achuapa"}, {"j": 14, "loc": "Aurora", "vis": "Guastatoya"}, {"j": 14, "loc": "Xelajú MC", "vis": "Municipal"}, {"j": 14, "loc": "Comunicaciones FC", "vis": "Antigua GFC"}, {"j": 14, "loc": "Mictlán", "vis": "Malacateco"},
+        {"j": 15, "loc": "Cobán Imperial", "vis": "Mixco"}, {"j": 15, "loc": "Guastatoya", "vis": "Municipal"}, {"j": 15, "loc": "Comunicaciones FC", "vis": "Xelajú MC"}, {"j": 15, "loc": "Antigua GFC", "vis": "Marquense"}, {"j": 15, "loc": "Malacateco", "vis": "Aurora"}, {"j": 15, "loc": "Achuapa", "vis": "Mictlán"},
+        {"j": 16, "loc": "Aurora", "vis": "Achuapa"}, {"j": 16, "loc": "Marquense", "vis": "Comunicaciones FC"}, {"j": 16, "loc": "Xelajú MC", "vis": "Guastatoya"}, {"j": 16, "loc": "Municipal", "vis": "Malacateco"}, {"j": 16, "loc": "Mictlán", "vis": "Cobán Imperial"}, {"j": 16, "loc": "Mixco", "vis": "Antigua GFC"},
+        {"j": 17, "loc": "Comunicaciones FC", "vis": "Mixco"}, {"j": 17, "loc": "Achuapa", "vis": "Municipal"}, {"j": 17, "loc": "Malacateco", "vis": "Guastatoya"}, {"j": 17, "loc": "Cobán Imperial", "vis": "Aurora"}, {"j": 17, "loc": "Antigua GFC", "vis": "Mictlán"}, {"j": 17, "loc": "Marquense", "vis": "Xelajú MC"},
+        {"j": 18, "loc": "Guastatoya", "vis": "Achuapa"}, {"j": 18, "loc": "Municipal", "vis": "Cobán Imperial"}, {"j": 18, "loc": "Xelajú MC", "vis": "Malacateco"}, {"j": 18, "loc": "Aurora", "vis": "Antigua GFC"}, {"j": 18, "loc": "Mictlán", "vis": "Comunicaciones FC"}, {"j": 18, "loc": "Mixco", "vis": "Marquense"},
+        {"j": 19, "loc": "Achuapa", "vis": "Malacateco"}, {"j": 19, "loc": "Antigua GFC", "vis": "Municipal"}, {"j": 19, "loc": "Cobán Imperial", "vis": "Guastatoya"}, {"j": 19, "loc": "Comunicaciones FC", "vis": "Aurora"}, {"j": 19, "loc": "Marquense", "vis": "Mictlán"}, {"j": 19, "loc": "Mixco", "vis": "Xelajú MC"},
+        {"j": 20, "loc": "Malacateco", "vis": "Cobán Imperial"}, {"j": 20, "loc": "Guastatoya", "vis": "Antigua GFC"}, {"j": 20, "loc": "Xelajú MC", "vis": "Achuapa"}, {"j": 20, "loc": "Municipal", "vis": "Comunicaciones FC"}, {"j": 20, "loc": "Aurora", "vis": "Marquense"}, {"j": 20, "loc": "Mictlán", "vis": "Mixco"},
+        {"j": 21, "loc": "Comunicaciones FC", "vis": "Guastatoya"}, {"j": 21, "loc": "Marquense", "vis": "Municipal"}, {"j": 21, "loc": "Antigua GFC", "vis": "Malacateco"}, {"j": 21, "loc": "Aurora", "vis": "Mixco"}, {"j": 21, "loc": "Cobán Imperial", "vis": "Achuapa"}, {"j": 21, "loc": "Mictlán", "vis": "Xelajú MC"},
+        {"j": 22, "loc": "Aurora", "vis": "Mictlán"}, {"j": 22, "loc": "Guastatoya", "vis": "Marquense"}, {"j": 22, "loc": "Achuapa", "vis": "Antigua GFC"}, {"j": 22, "loc": "Municipal", "vis": "Mixco"}, {"j": 22, "loc": "Comunicaciones FC", "vis": "Malacateco"}, {"j": 22, "loc": "Xelajú MC", "vis": "Cobán Imperial"}
+    ];
+
+    window.onload = function() {
+        generarCalendario();
+        renderTabla(tablaBase);
+    };
+
+    function generarCalendario() {
+        const container = document.getElementById('calendar-container');
+        container.innerHTML = "";
+
+        for (let i = 3; i <= 22; i++) {
+            const partidosJornada = calendario.filter(p => p.j === i);
+            if (partidosJornada.length === 0) continue;
+
+            const card = document.createElement('div');
+            card.className = 'jornada-card';
+            
+            card.innerHTML = `
+                <div class="jornada-header" onclick="toggleJornada(${i})">
+                    <span>JORNADA ${i}</span>
+                    <span style="font-size:1.5rem; line-height:1; color: var(--btn-calc);">${i === 3 ? '−' : '+'}</span>
+                </div>
+                <div class="jornada-content ${i === 3 ? 'active' : ''}" id="jornada-${i}">
+                    ${partidosJornada.map((p, idx) => `
+                        <div class="match-row">
+                            <div class="team-container home-container">
+                                <span class="team-name">${p.loc}</span>
+                                <img src="${p.loc}.png" class="mini-logo" onerror="this.style.display='none'">
+                            </div>
+                            
+                            <div class="inputs">
+                                <input type="number" id="j${i}-p${idx}-l" oninput="markFilled(this)" placeholder="-">
+                                <input type="number" id="j${i}-p${idx}-v" oninput="markFilled(this)" placeholder="-">
+                            </div>
+                            
+                            <div class="team-container away-container">
+                                <img src="${p.vis}.png" class="mini-logo" onerror="this.style.display='none'">
+                                <span class="team-name">${p.vis}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            container.appendChild(card);
+        }
+    }
+
+    function toggleJornada(n) {
+        const content = document.getElementById(`jornada-${n}`);
+        const isActive = content.classList.contains('active');
+        if (!isActive) content.classList.add('active');
+        else content.classList.remove('active');
+    }
+
+    function markFilled(input) {
+        if(input.value !== "") input.classList.add('filled');
+        else input.classList.remove('filled');
+    }
+
+    function calcularTodo() {
+        let datos = JSON.parse(JSON.stringify(tablaBase));
+
+        for (let i = 3; i <= 22; i++) {
+            const partidosJornada = calendario.filter(p => p.j === i);
+            
+            partidosJornada.forEach((p, idx) => {
+                const golL_input = document.getElementById(`j${i}-p${idx}-l`).value;
+                const golV_input = document.getElementById(`j${i}-p${idx}-v`).value;
+
+                if (golL_input !== "" && golV_input !== "") {
+                    const golL = parseInt(golL_input);
+                    const golV = parseInt(golV_input);
+                    
+                    const local = datos.find(d => d.equipo === p.loc);
+                    if(local) {
+                        local.j++; local.gf += golL; local.gc += golV;
+                        if(golL > golV) { local.pts += 3; local.g++; }
+                        else if(golL === golV) { local.pts += 1; local.e++; }
+                        else { local.p++; }
+                    }
+
+                    const visita = datos.find(d => d.equipo === p.vis);
+                    if(visita) {
+                        visita.j++; visita.gf += golV; visita.gc += golL;
+                        if(golV > golL) { visita.pts += 3; visita.g++; }
+                        else if(golV === golL) { visita.pts += 1; visita.e++; }
+                        else { visita.p++; }
+                    }
+                }
+            });
+        }
+
+        // Ordenamiento
+        datos.sort((a, b) => {
+            if (b.pts !== a.pts) return b.pts - a.pts;
+            const dgA = a.gf - a.gc;
+            const dgB = b.gf - b.gc;
+            return dgB - dgA;
+        });
+
+        renderTabla(datos);
+    }
+
+    function renderTabla(datos) {
+        const tbody = document.getElementById('tabla-body');
+        tbody.innerHTML = "";
+        datos.forEach((d, index) => {
+            const pos = index + 1;
+            
+            let claseFila = "";
+            if (pos <= 8) claseFila = "zona-clasificacion";
+            else if (pos >= 11) claseFila = "zona-descenso";
+
+            tbody.innerHTML += `
+                <tr class="${claseFila}">
+                    <td>${pos}</td>
+                    <td class="td-team">
+                        <img src="${d.equipo}.png" class="table-logo" onerror="this.src='https://via.placeholder.com/30/333333/ffffff?text=?'">
+                        ${d.equipo}
+                    </td>
+                    <td><strong>${d.pts}</strong></td>
+                    <td>${d.j}</td>
+                    <td>${d.gf - d.gc}</td>
+                </tr>
+            `;
+        });
+    }
+
+    function resetear() {
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            input.value = "";
+            input.classList.remove('filled');
+        });
+        renderTabla(tablaBase);
+    }
+</script>
+
+</body>
+</html>
